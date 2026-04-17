@@ -28,7 +28,7 @@ export interface ProviderDef {
 export interface ProviderConfig {
   provider: string;
   model: string;
-  apiKey: string;
+  apiKey?: string;
   apiBase?: string;
 }
 

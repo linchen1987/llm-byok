@@ -4,7 +4,7 @@ import { getProvider } from "./registry.js";
 export function validateConfig(config: {
   provider: string;
   model: string;
-  apiKey: string;
+  apiKey?: string;
 }): { valid: true } | { valid: false; errors: string[] } {
   const errors: string[] = [];
 
@@ -20,21 +20,17 @@ export function validateConfig(config: {
     }
   }
 
-  if (!config.apiKey) {
-    errors.push("apiKey is required");
-  }
-
   if (errors.length > 0) {
     return { valid: false, errors };
   }
   return { valid: true };
 }
 
-export function parseLLMParams(
+export function parseProviderConfig(
   raw: unknown,
 ): { valid: true; config: ProviderConfig } | { valid: false; errors: string[] } {
   if (!raw || typeof raw !== "object") {
-    return { valid: false, errors: ["llm field is missing or not an object"] };
+    return { valid: false, errors: ["request body is missing or not an object"] };
   }
 
   const obj = raw as Record<string, unknown>;
@@ -49,14 +45,14 @@ export function parseLLMParams(
   if (typeof model !== "string" || !model) {
     return { valid: false, errors: ["model is required"] };
   }
-  if (typeof apiKey !== "string") {
-    return { valid: false, errors: ["apiKey is required"] };
+  if (typeof apiKey !== "string" && apiKey !== undefined) {
+    return { valid: false, errors: ["apiKey must be a string if provided"] };
   }
 
   const config: ProviderConfig = {
     provider,
     model,
-    apiKey,
+    ...(apiKey ? { apiKey } : {}),
     ...(typeof apiBase === "string" ? { apiBase } : {}),
   };
 
@@ -66,4 +62,34 @@ export function parseLLMParams(
   }
 
   return { valid: true, config };
+}
+
+export function parseLLMParams(
+  raw: unknown,
+): { valid: true; config: ProviderConfig } | { valid: false; errors: string[] } {
+  if (!raw || typeof raw !== "object") {
+    return { valid: false, errors: ["llm field is missing or not an object"] };
+  }
+
+  const obj = raw as Record<string, unknown>;
+  const llm = obj.llm;
+  if (!llm || typeof llm !== "object") {
+    return { valid: false, errors: ["llm field is missing or not an object"] };
+  }
+
+  return parseProviderConfig(llm);
+}
+
+export function buildProviderConfigPayload(
+  config: ProviderConfig,
+): Record<string, string> {
+  const payload: Record<string, string> = {
+    provider: config.provider,
+    model: config.model,
+    ...(config.apiKey ? { apiKey: config.apiKey } : {}),
+  };
+  if (config.apiBase) {
+    payload.apiBase = config.apiBase;
+  }
+  return payload;
 }

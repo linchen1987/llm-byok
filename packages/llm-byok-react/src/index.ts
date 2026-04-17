@@ -3,10 +3,8 @@ export {
   ModelSelector,
   ApiKeyInput,
   LLMConfigPanel,
+  LLMConfigDialog,
 } from "./components/index.js";
 
-export { useLLMConfig } from "./headless/useLLMConfig.js";
-export type {
-  UseLLMConfigOptions,
-  UseLLMConfigReturn,
-} from "./headless/useLLMConfig.js";
+export { useApiKey, useApiKeys } from "./headless/useApiKey.js";
+export type { UseApiKeysReturn } from "./headless/useApiKey.js";

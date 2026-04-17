@@ -1,40 +1,51 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useChat } from "ai/react";
+import { useApiKey, useApiKeys, LLMConfigDialog } from "@link1987/llm-byok-react";
 import {
-  useLLMConfig,
-  ProviderSelector,
-  ModelSelector,
-  ApiKeyInput,
-} from "@link1987/llm-byok-react";
+  providers,
+  getModels,
+  validateConfig,
+  buildProviderConfigPayload,
+} from "@link1987/llm-byok";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import ApiKeysModal from "./ApiKeysModal";
 
-const STORAGE_KEY = "llm-byok-demo-config";
+const PREFS_KEY = "llm-byok-demo-prefs";
 
 export default function Home() {
   const [mounted, setMounted] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
 
-  const {
-    config,
-    setConfig,
-    setProvider,
-    setModel,
-    setApiKey,
-    providers: providerList,
-    models,
-    isValid,
-    errors,
-  } = useLLMConfig({
-    onChange: (c) => {
-      if (!mounted) return;
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(c));
-      } catch {}
-    },
-  });
+  const [providerId, setProviderId] = useState("");
+  const [modelId, setModelId] = useState("");
+  const [showKeys, setShowKeys] = useState(false);
+  const [showSdkDialog, setShowSdkDialog] = useState(false);
+  const [apiKey, setApiKey] = useApiKey(providerId);
+  const { keys } = useApiKeys();
+
+  const providerList = useMemo(() => providers(), []);
+  const modelList = useMemo(() => getModels(providerId), [providerId]);
+
+  const validation = useMemo(() => {
+    if (!providerId || !modelId || !apiKey) {
+      return { valid: false as const, errors: [] };
+    }
+    return validateConfig({ provider: providerId, model: modelId, apiKey });
+  }, [providerId, modelId, apiKey]);
+
+  const isValid = validation.valid === true;
+  const errors = validation.valid === false ? validation.errors : [];
+
+  const providerConfig = useMemo(
+    () =>
+      providerId && modelId && apiKey
+        ? { provider: providerId, model: modelId, apiKey }
+        : null,
+    [providerId, modelId, apiKey],
+  );
 
   const {
     messages,
@@ -45,29 +56,35 @@ export default function Home() {
     stop,
     error,
   } = useChat({
-    body: {
-      provider: config.provider,
-      model: config.model,
-      apiKey: config.apiKey,
-      apiBase: config.apiBase,
-    },
+    body: providerConfig ? buildProviderConfigPayload(providerConfig) : {},
   });
 
   useEffect(() => {
     setMounted(true);
     try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-      if (saved) setConfig(saved);
+      const prefs = JSON.parse(localStorage.getItem(PREFS_KEY) || "null");
+      if (prefs) {
+        setProviderId(prefs.provider);
+        setModelId(prefs.model);
+      }
     } catch {}
-  }, [setConfig]);
+  }, []);
+
+  useEffect(() => {
+    if (!mounted || !providerId) return;
+    try {
+      localStorage.setItem(
+        PREFS_KEY,
+        JSON.stringify({ provider: providerId, model: modelId }),
+      );
+    } catch {}
+  }, [mounted, providerId, modelId]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  if (!mounted) {
-    return null;
-  }
+  if (!mounted) return null;
 
   return (
     <div className="flex h-screen flex-col">
@@ -88,32 +105,61 @@ export default function Home() {
             <label className="mb-1 block text-sm font-medium text-gray-700">
               Provider
             </label>
-            <ProviderSelector
-              value={config.provider}
-              onChange={setProvider}
-              providers={providerList}
-            />
+            <select
+              value={providerId}
+              onChange={(e) => {
+                const id = e.target.value;
+                setProviderId(id);
+                const models = getModels(id);
+                setModelId(models[0]?.id ?? "");
+              }}
+              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            >
+              <option value="" disabled>
+                Select a provider
+              </option>
+              {providerList.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700">
               Model
             </label>
-            <ModelSelector
-              value={config.model}
-              onChange={setModel}
-              models={models}
-            />
+            <select
+              value={modelId}
+              onChange={(e) => setModelId(e.target.value)}
+              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            >
+              <option value="" disabled>
+                Select a model
+              </option>
+              {modelList.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700">
               API Key
             </label>
-            <ApiKeyInput value={config.apiKey} onChange={setApiKey} />
+            <input
+              type="password"
+              value={apiKey}
+              onChange={(e) => setApiKey(e.target.value)}
+              placeholder="Enter your API key"
+              className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            />
           </div>
 
-          {!isValid && (config.provider || config.apiKey) && (
+          {!isValid && (providerId || apiKey) && (
             <div className="rounded-md bg-red-50 p-3">
               {errors.map((e, i) => (
                 <p key={i} className="text-sm text-red-600">
@@ -126,10 +172,39 @@ export default function Home() {
           {isValid && (
             <div className="rounded-md bg-green-50 p-3">
               <p className="text-sm text-green-600">
-                Ready — {config.provider} / {config.model}
+                Ready — {providerId} / {modelId}
               </p>
             </div>
           )}
+
+          <hr className="border-gray-200" />
+
+          <button
+            onClick={() => setShowKeys(true)}
+            className="flex w-full items-center gap-2 rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-600 hover:bg-gray-100"
+          >
+            <span>🔑</span>
+            <span>Demo Modal</span>
+            <span className="flex-1" />
+            {Object.keys(keys).length > 0 && (
+              <span className="rounded-full bg-blue-100 px-1.5 text-xs text-blue-700">
+                {Object.keys(keys).length}
+              </span>
+            )}
+          </button>
+
+          <button
+            onClick={() => setShowSdkDialog(true)}
+            className="flex w-full items-center gap-2 rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-700 hover:bg-blue-100"
+          >
+            <span>SDK ApiKeysDialog</span>
+            <span className="flex-1" />
+            {Object.keys(keys).length > 0 && (
+              <span className="rounded-full bg-blue-200 px-1.5 text-xs text-blue-800">
+                {Object.keys(keys).length}
+              </span>
+            )}
+          </button>
         </aside>
 
         <main className="flex flex-1 flex-col">
@@ -220,6 +295,13 @@ export default function Home() {
           </form>
         </main>
       </div>
+
+      <ApiKeysModal open={showKeys} onClose={() => setShowKeys(false)} />
+
+      <LLMConfigDialog
+        open={showSdkDialog}
+        onClose={() => setShowSdkDialog(false)}
+      />
     </div>
   );
 }

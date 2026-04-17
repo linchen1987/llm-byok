@@ -5,6 +5,7 @@
   "description": "",
   "scripts": {
     "build": "pnpm -r run build",
+    "build:core": "pnpm --filter @link1987/llm-byok run build",
     "build:registry": "pnpm --filter @link1987/llm-byok run build:registry",
     "dev": "pnpm -r --parallel run dev",
     "lint": "pnpm -r run lint",

@@ -1,5 +1,5 @@
 interface ApiKeyInputProps {
-  value: string;
+  value?: string;
   onChange: (key: string) => void;
   className?: string;
   placeholder?: string;

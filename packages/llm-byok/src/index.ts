@@ -16,4 +16,9 @@ export {
 
 export type { Registry } from "./registry.js";
 
-export { validateConfig, parseLLMParams } from "./params.js";
+export {
+  validateConfig,
+  parseLLMParams,
+  parseProviderConfig,
+  buildProviderConfigPayload,
+} from "./params.js";

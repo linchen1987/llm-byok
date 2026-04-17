@@ -2,7 +2,7 @@ import { streamText } from "ai";
 import { createOpenAI } from "@ai-sdk/openai";
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
-import { getProviderAndModel } from "@link1987/llm-byok";
+import { getProviderAndModel, parseProviderConfig } from "@link1987/llm-byok";
 import type { ProviderConfig } from "@link1987/llm-byok";
 
 export const maxDuration = 30;
@@ -38,17 +38,18 @@ function createModel(config: ProviderConfig) {
 }
 
 export async function POST(req: Request) {
-  const { messages, provider, model, apiKey, apiBase } = await req.json();
+  const body = await req.json();
+  const parsed = parseProviderConfig(body);
 
-  if (!provider || !model || !apiKey) {
+  if (!parsed.valid) {
     return new Response(
-      JSON.stringify({ error: "Missing provider, model, or apiKey" }),
+      JSON.stringify({ error: parsed.errors.join("; ") }),
       { status: 400, headers: { "Content-Type": "application/json" } },
     );
   }
 
-  const config: ProviderConfig = { provider, model, apiKey, apiBase };
-  const aiModel = createModel(config);
+  const aiModel = createModel(parsed.config);
+  const { messages } = body;
 
   const result = streamText({
     model: aiModel,
