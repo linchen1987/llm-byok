@@ -1,0 +1,29 @@
+providers:
+  openai:
+    models: [gpt-5.4-pro, gpt-5.4-nano, gpt-5.4-mini]
+  anthropic:
+    models: [claude-opus-4-7, claude-sonnet-4-6]
+  google:
+    models: [gemini-3.1-pro-preview, gemini-3.1-flash-lite-preview, gemma-4-31b-it, gemma-4-26b-it, gemma-3n-e2b-it, gemma-3n-e4b-it]
+  deepseek:
+    models: [deepseek-chat, deepseek-reasoner]
+  xai:
+    models: [grok-3, grok-3-mini]
+  moonshotai:
+    models: [kimi-k2.5]
+  moonshotai-cn:
+    models: [kimi-k2.5]
+  zai:
+    models: [glm-5.1, glm-5v-turbo]
+  zai-coding-plan:
+    models: [glm-5.1, glm-5v-turbo]
+  minimax:
+    models: [MiniMax-M2.7, MiniMax-M2.7-highspeed]
+  minimax-cn:
+    models: [MiniMax-M2.7, MiniMax-M2.7-highspeed]
+  minimax-coding-plan:
+    models: [MiniMax-M2.7, MiniMax-M2.7-highspeed]
+  minimax-cn-coding-plan:
+    models: [MiniMax-M2.7, MiniMax-M2.7-highspeed]
+  openrouter:
+    models: []

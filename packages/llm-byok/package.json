@@ -1,0 +1,58 @@
+{
+  "name": "@link1987/llm-byok",
+  "version": "0.1.0",
+  "description": "LLM BYOK SDK — provider/model registry, shared types, request param helpers, CLI build tool",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "src/generated/registry.json"
+  ],
+  "bin": {
+    "llm-byok-build": "./dist/scripts/build-registry.js"
+  },
+  "scripts": {
+    "build": "pnpm build:registry && tsup",
+    "dev": "tsup --watch",
+    "clean": "rm -rf dist *.tsbuildinfo",
+    "build:registry": "tsx scripts/build-registry.ts --config ./providers.config.yaml --output ./src/generated/registry.json",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "llm",
+    "byok",
+    "ai",
+    "sdk",
+    "provider",
+    "model",
+    "registry"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "js-yaml": "^4.1.0"
+  },
+  "devDependencies": {
+    "tsup": "^8.4.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0",
+    "@types/js-yaml": "^4.0.9",
+    "@types/node": "^22.0.0"
+  },
+  "peerDependencies": {},
+  "sideEffects": false
+}
