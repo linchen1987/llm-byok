@@ -6,13 +6,7 @@ export type {
   LLMRequestParams,
 } from "./types.js";
 
-export {
-  providers,
-  getProvider,
-  getModels,
-  getProviderAndModel,
-  createRegistry,
-} from "./registry.js";
+export { createRegistry } from "./registry.js";
 
 export type { Registry } from "./registry.js";
 

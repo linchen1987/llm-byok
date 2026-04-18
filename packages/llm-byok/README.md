@@ -39,24 +39,36 @@ type LLMRequestParams<T = Record<string, unknown>> = { llm: ProviderConfig } & T
 
 ## Registry API
 
-Query the bundled provider/model registry.
-
-```ts
-import { providers, getProvider, getModels, getProviderAndModel } from "@link1987/llm-byok";
-
-providers();                                      // ProviderDef[]
-getProvider("openai");                             // ProviderDef | undefined
-getModels("openai");                               // ModelDef[]
-getProviderAndModel("openai", "gpt-4o");           // { provider, model } | undefined
-```
-
-### `createRegistry({ extra })`
-
-Extend the default registry with custom providers/models. Models with the same id are merged; providers with the same id are deep-merged.
+`createRegistry()` is the only entry point. Three usage modes:
 
 ```ts
 import { createRegistry } from "@link1987/llm-byok";
 
+// 1. Default registry (bundled from models.dev)
+const registry = createRegistry();
+
+// 2. Fully custom data (no SDK defaults)
+const registry = createRegistry({ data: myProviders });
+
+// 3. Merged: SDK defaults + your custom (deep merge)
+const registry = createRegistry({ extra: myProviders });
+```
+
+All three return the same `Registry` interface:
+
+```ts
+registry.providers;                              // ProviderDef[]
+registry.getProvider("openai");                  // ProviderDef | undefined
+registry.getModels("openai");                    // ModelDef[]
+registry.getProviderAndModel("openai", "gpt-4o"); // { provider, model } | undefined
+registry.validateConfig({ ... });                // { valid: true } | { valid: false, errors }
+```
+
+### Extend with custom providers/models
+
+Models with the same id are merged; providers with the same id are deep-merged.
+
+```ts
 const registry = createRegistry({
   extra: [
     {
@@ -70,7 +82,7 @@ const registry = createRegistry({
 });
 
 registry.getProvider("my-ollama");    // ProviderDef
-registry.validateConfig({ ... });      // { valid: true } | { valid: false, errors }
+registry.getModels("my-ollama");      // ModelDef[]
 ```
 
 ## Params API
@@ -136,8 +148,67 @@ else { console.log(result.errors); }
 
 ## CLI: `llm-byok-build`
 
-Build script that fetches models.dev and generates `registry.json`:
+Build script that fetches [models.dev](https://models.dev) and generates `registry.json`. Installed as a binary via npm `bin` field — run with `npx`.
+
+### Quick start
 
 ```bash
-npx llm-byok-build --config ./providers.config.yaml --output ./src/generated/registry.json
+# 1. Create your config
+cat > providers.config.yaml << 'EOF'
+providers:
+  stepfun:
+    models: [step-3.5-flash]
+  my-company:
+    name: "My Company"
+    adapter: openai-compatible
+    apiBase: "https://llm.my-company.com/v1"
+    models:
+      - id: my-model-v2
+        name: "My Model V2"
+EOF
+
+# 2. Generate (auto-merges with SDK defaults)
+npx llm-byok-build --config ./providers.config.yaml --output ./src/custom-registry.json
+
+# 3. Use in code
+```
+
+```ts
+import { createRegistry } from "@link1987/llm-byok";
+import customData from "./custom-registry.json";
+
+const registry = createRegistry({ extra: customData });
+// SDK defaults + your custom providers
+```
+
+### Options
+
+| Flag | Description |
+|------|-------------|
+| `--config <path>` | (required) Your `providers.config.yaml` |
+| `--output <path>` | (required) Output JSON path |
+
+When the output path is different from the SDK's bundled registry, your config is automatically merged with SDK defaults. When building the SDK's own default registry, merge is skipped automatically.
+
+### Config file format
+
+**Provider in models.dev** — only list model IDs, metadata comes from models.dev automatically:
+
+```yaml
+providers:
+  openai:
+    models: [gpt-4o, gpt-4o-mini]
+```
+
+**Provider not in models.dev** — define inline with full `ProviderDef`:
+
+```yaml
+providers:
+  my-company:
+    name: "My Company LLM"
+    adapter: openai-compatible
+    apiBase: "https://llm.my-company.com/v1"
+    models:
+      - id: my-model-v2
+        name: "My Model V2"
 ```

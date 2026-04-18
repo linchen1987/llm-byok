@@ -1,0 +1,11 @@
+providers:
+  zenmux:
+    name: "Zenmux"
+    adapter: openai-compatible
+    apiBase: "https://api.zenmux.com/v1"
+    models:
+      - id: stepfun/step-3.5-flash-free
+        name: "StepFun Step 3.5 Flash Free"
+        capabilities: [chat]
+  stepfun:
+    models: [step-3.5-flash, step-3.5-flash-2603]

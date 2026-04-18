@@ -2,7 +2,10 @@
 
 import { useState } from "react";
 import { useApiKeys } from "@link1987/llm-byok-react";
-import { providers } from "@link1987/llm-byok";
+import { createRegistry } from "@link1987/llm-byok";
+import customRegistryData from "./custom-registry.json";
+
+const registry = createRegistry({ extra: customRegistryData as any });
 
 interface ApiKeysModalProps {
   open: boolean;
@@ -11,7 +14,7 @@ interface ApiKeysModalProps {
 
 export default function ApiKeysModal({ open, onClose }: ApiKeysModalProps) {
   const { keys, setKey, removeKey } = useApiKeys();
-  const providerList = providers();
+  const providerList = registry.providers;
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
 

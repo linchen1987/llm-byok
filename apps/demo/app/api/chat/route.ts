@@ -2,13 +2,19 @@ import { streamText } from "ai";
 import { createOpenAI } from "@ai-sdk/openai";
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
-import { getProviderAndModel, parseProviderConfig } from "@link1987/llm-byok";
+import {
+  createRegistry,
+  parseProviderConfig,
+} from "@link1987/llm-byok";
 import type { ProviderConfig } from "@link1987/llm-byok";
+import customRegistryData from "../../custom-registry.json";
 
 export const maxDuration = 30;
 
+const registry = createRegistry({ extra: customRegistryData as any });
+
 function createModel(config: ProviderConfig) {
-  const result = getProviderAndModel(config.provider, config.model);
+  const result = registry.getProviderAndModel(config.provider, config.model);
   if (!result) {
     throw new Error(
       `Unknown provider/model: ${config.provider}/${config.model}`,

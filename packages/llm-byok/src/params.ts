@@ -1,29 +1,12 @@
 import type { ProviderConfig } from "./types.js";
-import { getProvider } from "./registry.js";
+import { createRegistry } from "./registry.js";
 
 export function validateConfig(config: {
   provider: string;
   model: string;
   apiKey?: string;
 }): { valid: true } | { valid: false; errors: string[] } {
-  const errors: string[] = [];
-
-  const provider = getProvider(config.provider);
-  if (!provider) {
-    errors.push(`Unknown provider: "${config.provider}"`);
-  } else {
-    const model = provider.models.find((m) => m.id === config.model);
-    if (!model) {
-      errors.push(
-        `Unknown model: "${config.model}" for provider "${config.provider}"`,
-      );
-    }
-  }
-
-  if (errors.length > 0) {
-    return { valid: false, errors };
-  }
-  return { valid: true };
+  return createRegistry().validateConfig(config as { provider: string; model: string; apiKey: string });
 }
 
 export function parseProviderConfig(

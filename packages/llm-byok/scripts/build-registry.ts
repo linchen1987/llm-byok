@@ -100,30 +100,38 @@ interface OutputProvider {
 function parseArgs(args: string[]): {
   config: string;
   output: string;
-  merge?: string;
 } {
   let config = "";
   let output = "";
-  let merge: string | undefined;
 
   for (let i = 0; i < args.length; i++) {
     if (args[i] === "--config" && args[i + 1]) {
       config = args[++i];
     } else if (args[i] === "--output" && args[i + 1]) {
       output = args[++i];
-    } else if (args[i] === "--merge" && args[i + 1]) {
-      merge = args[++i];
     }
   }
 
   if (!config || !output) {
     console.error(
-      "Usage: llm-byok-build --config <path> --output <path> [--merge <path>]",
+      "Usage: llm-byok-build --config <path> --output <path>",
     );
     process.exit(1);
   }
 
-  return { config, output, merge };
+  return { config, output };
+}
+
+function resolveSdkDefaultRegistry(): string | undefined {
+  const scriptDir = dirname(new URL(import.meta.url).pathname);
+  const candidates = [
+    resolve(scriptDir, "../../src/generated/registry.json"),
+    resolve(scriptDir, "../src/generated/registry.json"),
+  ];
+  for (const p of candidates) {
+    if (existsSync(p)) return p;
+  }
+  return undefined;
 }
 
 async function fetchWithCache(
@@ -289,11 +297,12 @@ async function main() {
     });
   }
 
-  // Merge with SDK default registry if --merge is specified
+  // Merge with SDK default registry
   let finalProviders = result;
-  if (args.merge && existsSync(args.merge)) {
+  const sdkDefault = resolveSdkDefaultRegistry();
+  if (sdkDefault && resolve(args.output) !== resolve(sdkDefault)) {
     const existing = JSON.parse(
-      readFileSync(args.merge, "utf-8"),
+      readFileSync(sdkDefault, "utf-8"),
     ) as OutputProvider[];
     const map = new Map<string, OutputProvider>();
     for (const p of existing) map.set(p.id, p);

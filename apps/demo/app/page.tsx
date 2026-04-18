@@ -4,16 +4,19 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useChat } from "ai/react";
 import { useApiKey, useApiKeys, LLMConfigDialog } from "@link1987/llm-byok-react";
 import {
-  providers,
-  getModels,
+  createRegistry,
   validateConfig,
   buildProviderConfigPayload,
 } from "@link1987/llm-byok";
+import type { Registry } from "@link1987/llm-byok";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import ApiKeysModal from "./ApiKeysModal";
+import customRegistryData from "./custom-registry.json";
 
 const PREFS_KEY = "llm-byok-demo-prefs";
+
+const registry: Registry = createRegistry({ extra: customRegistryData as any });
 
 export default function Home() {
   const [mounted, setMounted] = useState(false);
@@ -26,8 +29,11 @@ export default function Home() {
   const [apiKey, setApiKey] = useApiKey(providerId);
   const { keys } = useApiKeys();
 
-  const providerList = useMemo(() => providers(), []);
-  const modelList = useMemo(() => getModels(providerId), [providerId]);
+  const providerList = useMemo(() => registry.providers, []);
+  const modelList = useMemo(
+    () => registry.getModels(providerId),
+    [providerId],
+  );
 
   const validation = useMemo(() => {
     if (!providerId || !modelId || !apiKey) {
@@ -110,7 +116,7 @@ export default function Home() {
               onChange={(e) => {
                 const id = e.target.value;
                 setProviderId(id);
-                const models = getModels(id);
+                const models = registry.getModels(id);
                 setModelId(models[0]?.id ?? "");
               }}
               className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"

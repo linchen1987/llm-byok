@@ -1,33 +1,10 @@
-import type { ProviderDef, ModelDef, AdapterFamily } from "./types.js";
+import type { ProviderDef, ModelDef } from "./types.js";
 import defaultData from "./generated/registry.json" with { type: "json" };
 
 const defaultProviders: ProviderDef[] = defaultData as ProviderDef[];
 
 function findProvider(list: ProviderDef[], id: string): ProviderDef | undefined {
   return list.find((p) => p.id === id);
-}
-
-export function providers(): ProviderDef[] {
-  return defaultProviders;
-}
-
-export function getProvider(id: string): ProviderDef | undefined {
-  return findProvider(defaultProviders, id);
-}
-
-export function getModels(providerId: string): ModelDef[] {
-  return findProvider(defaultProviders, providerId)?.models ?? [];
-}
-
-export function getProviderAndModel(
-  providerId: string,
-  modelId: string,
-): { provider: ProviderDef; model: ModelDef } | undefined {
-  const provider = findProvider(defaultProviders, providerId);
-  if (!provider) return undefined;
-  const model = provider.models.find((m) => m.id === modelId);
-  if (!model) return undefined;
-  return { provider, model };
 }
 
 function deepMergeProviders(
@@ -72,22 +49,28 @@ export interface Registry {
 }
 
 export function createRegistry(options?: {
+  data?: ProviderDef[];
   extra?: ProviderDef[];
 }): Registry {
-  const merged = options?.extra
-    ? deepMergeProviders(defaultProviders, options.extra)
-    : defaultProviders;
+  let providers: ProviderDef[];
+  if (options?.data) {
+    providers = options.data;
+  } else if (options?.extra) {
+    providers = deepMergeProviders(defaultProviders, options.extra);
+  } else {
+    providers = defaultProviders;
+  }
 
   return {
-    providers: merged,
+    providers,
     getProvider(id: string) {
-      return findProvider(merged, id);
+      return findProvider(providers, id);
     },
     getModels(providerId: string) {
-      return findProvider(merged, providerId)?.models ?? [];
+      return findProvider(providers, providerId)?.models ?? [];
     },
     getProviderAndModel(providerId: string, modelId: string) {
-      const provider = findProvider(merged, providerId);
+      const provider = findProvider(providers, providerId);
       if (!provider) return undefined;
       const model = provider.models.find((m) => m.id === modelId);
       if (!model) return undefined;
@@ -95,7 +78,7 @@ export function createRegistry(options?: {
     },
     validateConfig(config) {
       const errors: string[] = [];
-      const provider = findProvider(merged, config.provider);
+      const provider = findProvider(providers, config.provider);
       if (!provider) {
         errors.push(`Unknown provider: "${config.provider}"`);
       } else {

@@ -147,10 +147,6 @@ providers:
 
 ```ts
 import {
-  providers,
-  getProvider,
-  getModels,
-  getProviderAndModel,
   createRegistry,
   validateConfig,
   parseLLMParams,
@@ -158,23 +154,35 @@ import {
   type ProviderDef,
   type ModelDef,
   type LLMRequestParams,
+  type Registry,
 } from '@link1987/llm-byok'
 ```
 
-#### Registry — default (bundled)
+#### createRegistry — the only registry entry
 
-Static data, no async, no network. Generated from `providers.config.yaml` + models.dev at build time.
+Static data, no async, no network. Three usage modes:
 
 ```ts
-const allProviders: ProviderDef[] = providers
+// 1. Default registry (SDK bundled data)
+const registry = createRegistry()
 
-const openai = getProvider('openai')
-// ProviderDef { id, name, adapter, apiBase, models: ModelDef[] }
+// 2. Fully custom data (no SDK defaults)
+const registry = createRegistry({ data: myProviders })
 
-const models: ModelDef[] = getModels('openai')
+// 3. Merged: SDK defaults + user custom (deep merged)
+const registry = createRegistry({ extra: myProviders })
+```
 
-const resolved = getProviderAndModel('openai', 'gpt-4o')
-// { provider: ProviderDef, model: ModelDef } | undefined
+All three return the same `Registry` interface:
+
+```ts
+registry.providers                        // ProviderDef[]
+registry.getProvider('openai')            // ProviderDef | undefined
+registry.getModels('openai')              // ModelDef[]
+registry.getProviderAndModel('openai', 'gpt-4o')
+                                          // { provider, model } | undefined
+registry.validateConfig({ provider: 'openai', model: 'gpt-4o', apiKey: '' })
+                                          // { valid: false, errors: [...] }
 
 const result = validateConfig({ provider: 'openai', model: 'gpt-4o', apiKey: '' })
 // { valid: false, errors: ["apiKey is required"] }
@@ -192,7 +200,7 @@ import customData from './custom-registry.json'
 
 const registry = createRegistry({ extra: customData })
 
-registry.providers         // SDK defaults + user custom (deep merged)
+registry.providers                       // SDK defaults + user custom (deep merged)
 registry.getProvider('openai')           // from SDK default
 registry.getProvider('my-company')       // from user custom
 registry.getModels('my-company')
@@ -480,6 +488,7 @@ Every HTTP request body that involves LLM includes a top-level `llm` field of ty
 |------|------|---------|
 | `ProviderConfig` type | Both | Type definition for the `llm` field |
 | `LLMRequestParams<T>` type | Both | Generic type for the full request body |
+| `createRegistry(options?)` | Both | Create registry instance (default or with custom data) |
 | `parseLLMParams(raw)` | Backend | Extract and validate `llm` field from any request body |
 | `validateConfig(config)` | Both | Validate a `ProviderConfig` object |
 | `useLLMConfig()` hook | Frontend | Manage config state, auto-validates |

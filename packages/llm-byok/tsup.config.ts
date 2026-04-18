@@ -11,12 +11,19 @@ export default defineConfig([
   },
   {
     entry: ["scripts/build-registry.ts"],
-    format: ["esm", "cjs"],
+    format: ["cjs"],
     dts: false,
     sourcemap: true,
     outDir: "dist/scripts",
     banner: {
       js: '#!/usr/bin/env node',
     },
+  },
+  {
+    entry: ["scripts/build-registry.ts"],
+    format: ["esm"],
+    dts: false,
+    sourcemap: true,
+    outDir: "dist/scripts",
   },
 ]);
